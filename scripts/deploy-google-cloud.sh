@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run from the repository root in Google Cloud Shell. Never echoes secret values.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/google-cloud-retry.sh"
 PW_PROJECT="$(gcloud config get-value project 2>/dev/null)"
 PW_REGION="${PW_REGION:-asia-south1}"
 if [[ -z "$PW_PROJECT" || "$PW_PROJECT" == '(unset)' ]]; then
@@ -23,11 +24,14 @@ for PW_ACCOUNT in pw-tutor-run pw-tutor-build; do
   gcloud iam service-accounts describe "${PW_ACCOUNT}@${PW_PROJECT}.iam.gserviceaccount.com" --project "$PW_PROJECT" >/dev/null 2>&1 || \
     gcloud iam service-accounts create "$PW_ACCOUNT" --project "$PW_PROJECT"
 done
-gcloud projects add-iam-policy-binding "$PW_PROJECT" --member "serviceAccount:$PW_BUILDER" --role roles/cloudbuild.builds.builder --condition=None --quiet >/dev/null
+for PW_EMAIL in "$PW_RUNTIME" "$PW_BUILDER"; do
+  pw_retry_iam gcloud iam service-accounts describe "$PW_EMAIL" --project "$PW_PROJECT" >/dev/null
+done
+pw_retry_iam gcloud projects add-iam-policy-binding "$PW_PROJECT" --member "serviceAccount:$PW_BUILDER" --role roles/cloudbuild.builds.builder --condition=None --quiet >/dev/null
 for PW_SECRET in pw-tutor-nvidia pw-tutor-password; do
   gcloud secrets describe "$PW_SECRET" --project "$PW_PROJECT" >/dev/null 2>&1 || \
     gcloud secrets create "$PW_SECRET" --replication-policy=automatic --project "$PW_PROJECT"
-  gcloud secrets add-iam-policy-binding "$PW_SECRET" --member "serviceAccount:$PW_RUNTIME" --role roles/secretmanager.secretAccessor --project "$PW_PROJECT" --quiet >/dev/null
+  pw_retry_iam gcloud secrets add-iam-policy-binding "$PW_SECRET" --member "serviceAccount:$PW_RUNTIME" --role roles/secretmanager.secretAccessor --project "$PW_PROJECT" --quiet >/dev/null
 done
 printf '%s' "$PW_NVIDIA" | gcloud secrets versions add pw-tutor-nvidia --data-file=- --project "$PW_PROJECT"
 printf '%s' "$PW_PASSWORD" | gcloud secrets versions add pw-tutor-password --data-file=- --project "$PW_PROJECT"
