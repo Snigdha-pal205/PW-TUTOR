@@ -1,6 +1,6 @@
 # One-URL deployment on Google Cloud Run
 
-This mode hosts the studio, password broker and Python video renderer in **one Cloud Run service**. No Vercel project, separate worker hostname or laptop is needed. It uses the existing renderer, not an in-browser replacement.
+This mode hosts the studio, session broker and Python video renderer in **one Cloud Run service**. No Vercel project, separate worker hostname or laptop is needed. It uses the existing renderer, not an in-browser replacement.
 
 ## Prerequisite: active billing/trial
 
@@ -27,11 +27,11 @@ bash scripts/deploy-google-cloud.sh
 
 If already cloned, enter the repository and `git pull --ff-only` first. The script uses the currently selected project and defaults to `asia-south1` (Mumbai). Override with `PW_REGION=us-central1 bash scripts/deploy-google-cloud.sh` if needed.
 
-It asks for your NVIDIA key and a workspace password of at least 12 characters. Entries are hidden and uploaded through stdin into Secret Manager. The key does not go in Git, Cloud Build substitutions, shell history or browser JavaScript. Keep the chosen workspace password to share privately with the evaluator.
+It asks for your NVIDIA key. The entry is hidden and uploaded through stdin into Secret Manager. The key does not go in Git, Cloud Build substitutions, shell history or browser JavaScript.
 
 The script enables APIs, creates dedicated build/runtime service accounts, grants build and secret-reading permissions, builds the image and deploys it. New service accounts can take 60 seconds or more to propagate across Google IAM. The script retries transient account-visibility errors with bounded exponential backoff and stops immediately for permanent permission errors. If an older script stopped just after creating the accounts, run `git pull --ff-only` and rerun it; existing accounts are reused. Cloud Build compiles whisper.cpp and bakes Whisper small weights into the image, so model download is not repeated at each cold start. The first build can take several minutes. Approve normal Cloud Shell authorization if Google requests it.
 
-On success, the final `https://pw-tutor-….run.app` URL serves the complete tool. Open it, enter the workspace password, choose **Try example**, generate, play/download the video, then clear the workspace. The service URL is public; actual API use requires the app's workspace password and a scoped session.
+On success, the final `https://pw-tutor-….run.app` URL serves the complete tool. Open it, choose **Try example**, generate, play/download the video, then clear the workspace. The deployment sets `PW_PUBLIC_ACCESS=1`, so visitors receive isolated sessions without a password screen. The NVIDIA key remains server-side. The existing one-render-at-a-time limit still applies. To restore password access later, unset that flag and configure `PW_ACCESS_PASSWORD`.
 
 ## Resources and cost
 

@@ -29,6 +29,15 @@ class CloudTests(TestCase):
         for password,origin,code in [('wrong',self.base,401),('test-password-12345','https://evil.example',403)]:
             with self.assertRaises(HTTPError) as e:self.request('/api/session',{'password':password},origin=origin)
             self.assertEqual(e.exception.code,code);e.exception.close()
+    def test_public_mode_opens_without_a_password(self):
+        with patch.dict(os.environ,{'PW_PUBLIC_ACCESS':'1','PW_ACCESS_PASSWORD':''}):
+            public=create_cloud_server(0,'127.0.0.1')
+        Thread(target=public.serve_forever,daemon=True).start()
+        base=f'http://127.0.0.1:{public.server_port}'
+        try:
+            request=Request(base+'/api/session',data=b'{"password":""}',headers={'Origin':base,'X-PW-Studio':'1','Content-Type':'application/json'})
+            self.assertIn('token',json.load(urlopen(request)))
+        finally:public.shutdown();public.server_close()
     def test_external_worker_broker_is_disabled(self):
         with self.assertRaises(HTTPError) as e:self.request('/api/sessions',{})
         self.assertEqual(e.exception.code,404);e.exception.close()

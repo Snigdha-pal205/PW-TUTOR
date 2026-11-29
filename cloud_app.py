@@ -36,7 +36,7 @@ class CloudHandler(WorkerHandler):
             if not 0<length<=4096:return self.respond({'error':'Invalid request size.'},400)
             data=json.loads(self.rfile.read(length))
             password=data.get('password','') if isinstance(data,dict) else ''
-            if not isinstance(password,str) or not hmac.compare_digest(password.encode(),self.server.password.encode()):
+            if not self.server.public_access and (not isinstance(password,str) or not hmac.compare_digest(password.encode(),self.server.password.encode())):
                 return self.respond({'error':'Incorrect workspace password.'},401)
             return self.respond({**self.server.sessions.create(),'worker_url':''})
         except (ValueError,TypeError) as error:return self.respond({'error':str(error)},400)
@@ -49,9 +49,10 @@ class CloudHandler(WorkerHandler):
 
 def create_cloud_server(port=8080,host='0.0.0.0'):
     password=os.environ.get('PW_ACCESS_PASSWORD','')
-    if len(password)<12:raise ValueError('Set PW_ACCESS_PASSWORD to at least 12 characters.')
+    public_access=os.environ.get('PW_PUBLIC_ACCESS','').lower() in ('1','true','yes')
+    if not public_access and len(password)<12:raise ValueError('Set PW_ACCESS_PASSWORD to at least 12 characters, or PW_PUBLIC_ACCESS=1 for direct access.')
     server=ThreadingHTTPServer((host,port),CloudHandler)
-    server.password=password;server.sessions=Sessions();server.origins=set();server.secret=secrets.token_hex(32)
+    server.password=password;server.public_access=public_access;server.sessions=Sessions();server.origins=set();server.secret=secrets.token_hex(32)
     # Cloud Run HTTP/1 requests are limited to 32 MiB, including overhead.
     server.max_upload_bytes=30*1024*1024
     return server

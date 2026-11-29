@@ -15,8 +15,6 @@ printf 'Project: %s | Region: %s\n' "$PW_PROJECT" "$PW_REGION"
 echo 'This deploys one always-ready 2-CPU / 4-GiB instance. It consumes trial credits while idle.'
 read -r -s -p 'Paste NVIDIA_API_KEY (hidden): ' PW_NVIDIA; echo
 [[ -n "$PW_NVIDIA" ]] || { echo 'NVIDIA key is required.'; exit 1; }
-read -r -s -p 'Choose a workspace password, at least 12 characters (hidden): ' PW_PASSWORD; echo
-[[ ${#PW_PASSWORD} -ge 12 ]] || { echo 'Password must have at least 12 characters.'; exit 1; }
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com --project "$PW_PROJECT"
 PW_RUNTIME="pw-tutor-run@${PW_PROJECT}.iam.gserviceaccount.com"
 PW_BUILDER="pw-tutor-build@${PW_PROJECT}.iam.gserviceaccount.com"
@@ -28,14 +26,13 @@ for PW_EMAIL in "$PW_RUNTIME" "$PW_BUILDER"; do
   pw_retry_iam gcloud iam service-accounts describe "$PW_EMAIL" --project "$PW_PROJECT" >/dev/null
 done
 pw_retry_iam gcloud projects add-iam-policy-binding "$PW_PROJECT" --member "serviceAccount:$PW_BUILDER" --role roles/cloudbuild.builds.builder --condition=None --quiet >/dev/null
-for PW_SECRET in pw-tutor-nvidia pw-tutor-password; do
+for PW_SECRET in pw-tutor-nvidia; do
   gcloud secrets describe "$PW_SECRET" --project "$PW_PROJECT" >/dev/null 2>&1 || \
     gcloud secrets create "$PW_SECRET" --replication-policy=automatic --project "$PW_PROJECT"
   pw_retry_iam gcloud secrets add-iam-policy-binding "$PW_SECRET" --member "serviceAccount:$PW_RUNTIME" --role roles/secretmanager.secretAccessor --project "$PW_PROJECT" --quiet >/dev/null
 done
 printf '%s' "$PW_NVIDIA" | gcloud secrets versions add pw-tutor-nvidia --data-file=- --project "$PW_PROJECT"
-printf '%s' "$PW_PASSWORD" | gcloud secrets versions add pw-tutor-password --data-file=- --project "$PW_PROJECT"
-unset PW_NVIDIA PW_PASSWORD
+unset PW_NVIDIA
 gcloud artifacts repositories describe pw-tutor --location "$PW_REGION" --project "$PW_PROJECT" >/dev/null 2>&1 || \
   gcloud artifacts repositories create pw-tutor --repository-format=docker --location "$PW_REGION" --project "$PW_PROJECT"
 PW_IMAGE="${PW_REGION}-docker.pkg.dev/${PW_PROJECT}/pw-tutor/app:latest"
@@ -46,6 +43,7 @@ gcloud run deploy pw-tutor --image "$PW_IMAGE" --region "$PW_REGION" --project "
   --port 8080 --cpu 2 --memory 4Gi --min 1 --max 1 \
   --concurrency 20 --timeout 3600 --no-cpu-throttling \
   --command python3 --args cloud_app.py \
-  --set-secrets 'NVIDIA_API_KEY=pw-tutor-nvidia:latest,PW_ACCESS_PASSWORD=pw-tutor-password:latest'
-echo 'Open this URL and enter the workspace password you chose:'
+  --set-env-vars PW_PUBLIC_ACCESS=1 \
+  --set-secrets 'NVIDIA_API_KEY=pw-tutor-nvidia:latest'
+echo 'Open this URL directly:'
 gcloud run services describe pw-tutor --region "$PW_REGION" --project "$PW_PROJECT" --format='value(status.url)'
