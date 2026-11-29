@@ -37,8 +37,8 @@ INK = "#172e53"
 TEAL = "#00675c"
 PURPLE = "#65449b"
 GRAY = "#54647c"
-FONT = "/System/Library/Fonts/Supplemental/Chalkboard.ttc"
-MATH_FONT = Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
+FONT = next((str(p) for p in (Path("/System/Library/Fonts/Supplemental/Chalkboard.ttc"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")) if p.is_file()), "DejaVuSans.ttf")
+MATH_FONT = next((p for p in (Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")) if p.is_file()), Path(FONT))
 SMALL_GLYPHS = {
     **{glyph: (str(digit), .55) for digit, glyph in enumerate("₀₁₂₃₄₅₆₇₈₉")},
     **{glyph: (str(digit), 0) for digit, glyph in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")},
