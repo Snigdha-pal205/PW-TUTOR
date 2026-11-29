@@ -3,5 +3,14 @@
     "@resvg/resvg-js": "2.6.2",
     "@tesseract.js-data/eng": "1.0.0",
     "tesseract.js": "6.0.1"
+  },
+  "name": "pw-tutor",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "test:ui": "node test_studio_ui.cjs",
+    "test:web": "node --test web/*.test.cjs",
+    "start:worker": "python3 web_worker.py"
   }
 }
