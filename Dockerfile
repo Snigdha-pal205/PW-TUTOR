@@ -14,7 +14,10 @@ RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r req
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8000
 RUN useradd --uid 10001 --create-home tutor
 COPY --chown=tutor:tutor . .
-RUN mkdir -p .models output && chown -R tutor:tutor /app
+ARG PW_BAKE_MODEL=0
+RUN mkdir -p .models output \
+ && if [ "$PW_BAKE_MODEL" = "1" ]; then curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -o .models/ggml-small.bin; fi \
+ && chown -R tutor:tutor /app
 USER tutor
 EXPOSE 8000
 HEALTHCHECK --interval=30s --start-period=180s CMD python3 -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/health',timeout=5)"

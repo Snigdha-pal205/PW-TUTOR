@@ -107,6 +107,10 @@ python3 scripts/rebuild-cached-lesson.py output/coordinate-lesson.json \
 
 Use the actual saved report filename. Matching original media, Whisper model and OCR/speech caches are required. The command makes no NVIDIA request and writes a new MP4 plus preview/report.
 
+## Deploy everything on Google Cloud
+
+For one public URL hosting both the interface and video renderer, use the [Google Cloud Run guide](docs/GOOGLE-CLOUD.md). It includes a Cloud Shell deployment script with Secret Manager credentials, dedicated service accounts and a model-baked image. Active billing/trial credit is required; a pending Google prepayment notice must be resolved first.
+
 ## Deploy the web build to Vercel
 
 The interface builds with `npm run build` into `dist/`. `vercel.json` configures the output and session API. **Video generation also requires the supplied persistent Docker worker.** Vercel's function duration, body-size and bundle limits make it unsuitable for treating this local FFmpeg/Whisper process as an ordinary upload function. Uploads instead go directly to the worker. See [Vercel's limits](https://vercel.com/docs/functions/limitations).

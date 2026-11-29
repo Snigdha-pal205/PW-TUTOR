@@ -1,0 +1,15 @@
+.gcloudignore
+.git
+.gitignore
+.env
+.env.*
+.models
+node_modules
+output
+dist
+.venv
+__pycache__
+*.pdf
+.DS_Store
+docs/assets/*.mp4
+docs/assets/studio*.png

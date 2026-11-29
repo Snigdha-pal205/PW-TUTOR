@@ -8,8 +8,8 @@
   if(connecting)return connecting;
   connecting=(async()=>{
    let password=sessionStorage.getItem('pw-web-access')||'';
-   let response=await originalFetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
-   if(response.status===401){password=await askPassword();response=await originalFetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});}
+   let response=await originalFetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json','X-PW-Studio':'1'},body:JSON.stringify({password})});
+   if(response.status===401){password=await askPassword();response=await originalFetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json','X-PW-Studio':'1'},body:JSON.stringify({password})});}
    const data=await response.json();
    if(!response.ok)throw Error(data.error||'The video worker is unavailable.');
    sessionStorage.setItem('pw-web-access',password);session=data;sessionStorage.setItem('pw-worker-session',JSON.stringify(data));return data;

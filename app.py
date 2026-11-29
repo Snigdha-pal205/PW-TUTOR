@@ -182,8 +182,9 @@ class Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path)
         try:
             length = int(self.headers.get('Content-Length', 0))
-            if length < 0 or length > 300 * 1024 * 1024:
-                return self.respond({'error': 'Choose a file smaller than 300 MB.'}, 413)
+            limit=getattr(self.server,'max_upload_bytes',300*1024*1024)
+            if length < 0 or length > limit:
+                return self.respond({'error': f'Choose a file smaller than {limit//(1024*1024)} MB.'}, 413)
             if route.path == '/api/upload':
                 name = Path(parse_qs(route.query).get('name', ['file'])[0]).name
                 suffix = Path(name).suffix.lower()
