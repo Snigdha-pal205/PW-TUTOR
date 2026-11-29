@@ -1,0 +1,15 @@
+.models/
+node_modules/
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.DS_Store
+output/
+dist/
+.vercel/
+.web-data/
+*.log
+PW_Internship_Screening_Assignment.docx.pdf
