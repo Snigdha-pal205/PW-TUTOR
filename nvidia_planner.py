@@ -100,7 +100,8 @@ def slide_content(slide, *, close_up=True):
 
 class NvidiaPlanner:
     def __init__(self, key):
-        self._key = key.strip()
+        from nvidia_auth import normalize_key
+        self._key = normalize_key(key)
         if not self._key or any(not ("!" <= c <= "~") for c in self._key):
             raise ValueError("Enter a valid NVIDIA API key.")
         self.model = os.environ.get("NVIDIA_MODEL", "").strip() or DEFAULT_MODEL

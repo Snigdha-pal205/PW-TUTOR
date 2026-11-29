@@ -1,0 +1,2 @@
+# CPU implementation of the same multilingual Whisper small model.
+faster-whisper==1.2.1

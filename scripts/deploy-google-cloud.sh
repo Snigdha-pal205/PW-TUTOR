@@ -34,7 +34,8 @@ for PW_SECRET in pw-tutor-nvidia; do
     gcloud secrets create "$PW_SECRET" --replication-policy=automatic --project "$PW_PROJECT"
   pw_retry_iam gcloud secrets add-iam-policy-binding "$PW_SECRET" --member "serviceAccount:$PW_RUNTIME" --role roles/secretmanager.secretAccessor --project "$PW_PROJECT" --quiet >/dev/null
 done
-printf '%s' "$PW_NVIDIA" | gcloud secrets versions add pw-tutor-nvidia --data-file=- --project "$PW_PROJECT"
+PW_VERSION="$(printf '%s' "$PW_NVIDIA" | gcloud secrets versions add pw-tutor-nvidia --data-file=- --project "$PW_PROJECT" --format='value(name)')"
+PW_VERSION="${PW_VERSION##*/}"
 unset PW_NVIDIA
 gcloud artifacts repositories describe pw-tutor --location "$PW_REGION" --project "$PW_PROJECT" >/dev/null 2>&1 || \
   gcloud artifacts repositories create pw-tutor --repository-format=docker --location "$PW_REGION" --project "$PW_PROJECT"
@@ -46,7 +47,7 @@ gcloud run deploy pw-tutor --image "$PW_IMAGE" --region "$PW_REGION" --project "
   --port 8080 --cpu 2 --memory 4Gi --min 1 --max 1 \
   --concurrency 20 --timeout 3600 --no-cpu-throttling \
   --command python3 --args cloud_app.py \
-  --set-env-vars PW_PUBLIC_ACCESS=1 \
-  --set-secrets 'NVIDIA_API_KEY=pw-tutor-nvidia:latest'
+  --set-env-vars PW_PUBLIC_ACCESS=1,PW_SPEECH_ENGINE=faster-whisper \
+  --set-secrets "NVIDIA_API_KEY=pw-tutor-nvidia:$PW_VERSION"
 echo 'Open this URL directly:'
 gcloud run services describe pw-tutor --region "$PW_REGION" --project "$PW_PROJECT" --format='value(status.url)'

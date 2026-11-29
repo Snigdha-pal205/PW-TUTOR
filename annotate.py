@@ -56,6 +56,9 @@ WORD_ALIASES.update({"minus": "-", "−": "-", "plus": "+", "times": "×", "equa
 
 
 def run(*command, **kwargs):
+    # FFmpeg and other children must never read the credential pipe belonging
+    # to this process. FFmpeg otherwise treats stdin as interactive commands.
+    kwargs.setdefault("stdin", subprocess.DEVNULL)
     return subprocess.run(command, check=True, **kwargs)
 
 
@@ -1063,6 +1066,8 @@ def main():
             parser.error("Set NVIDIA_API_KEY or enter your NVIDIA key at the terminal prompt.")
         return key
 
+    # Consume the private pipe before OCR/FFmpeg/Whisper launch any children.
+    planner_key = nvidia_key() if args.planner == "nvidia" else None
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with (generation_lock(ROOT / ".models" / "generation.lock"),
           tempfile.TemporaryDirectory(prefix=".annotation-", dir=args.output.parent) as scratch):
@@ -1098,8 +1103,10 @@ def main():
         duration = float(run("ffprobe", "-v", "error", "-show_entries", "format=duration",
                              "-of", "csv=p=0", str(mono), capture_output=True, text=True).stdout)
         model_info = args.model.stat()
+        speech_engine = os.environ.get("PW_SPEECH_ENGINE", "whisper.cpp")
         speech_key = pipeline_cache.key_for(
-            "speech-v7", pipeline_cache.file_digest(args.audio), str(args.model.resolve()),
+            "speech-cpu-small-v1" if speech_engine == "faster-whisper" else "speech-v7",
+            pipeline_cache.file_digest(args.audio), str(args.model.resolve()),
             model_info.st_size, model_info.st_mtime_ns, args.planner == "classic", args.full_review)
         cached_speech = pipeline_cache.read("speech", speech_key)
         transcript_document = cached_speech.get("document") if isinstance(cached_speech, dict) else None
@@ -1109,7 +1116,11 @@ def main():
         if transcript_document is None:
             language = "en" if ".en" in args.model.name else "auto"
             print(f"  Using {args.model.name}; automatic language detection", flush=True)
-            if args.planner != "classic" and duration > 45:
+            if speech_engine == "faster-whisper" and args.planner != "classic":
+                from cloud_speech import transcribe as transcribe_cpu
+                print("  Using multilingual small with CPU int8 inference and word timestamps", flush=True)
+                transcript_document = transcribe_cpu(mono, threads)
+            elif args.planner != "classic" and duration > 45:
                 try:
                     transcript_document = transcribe_windows(mono, args.model, work, threads, language=language)
                 except (OSError, ValueError, subprocess.CalledProcessError):
@@ -1178,7 +1189,7 @@ def main():
             print("[3/4] Planning annotations from the timed lesson", flush=True)
             board = Board(background, args.font, pen=True)
             if args.planner == "nvidia":
-                planner = NvidiaPlanner(nvidia_key())
+                planner = NvidiaPlanner(planner_key)
             else:
                 if not semantic.MODEL.is_file() or not semantic.VISION.is_file():
                     raise RuntimeError("Install the local vision models listed in README.md.")

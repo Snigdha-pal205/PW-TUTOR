@@ -203,7 +203,7 @@ class RenderAndPublicationTests(unittest.TestCase):
             process.stdout=iter(['[4/4] Rendering and muxing the original narration'])
             process.wait.return_value=0
             studio=Studio()
-            with patch('app.subprocess.Popen',return_value=process), patch('app.describe_media',return_value={'format':'MP4'}):
+            with patch('app.subprocess.Popen',return_value=process), patch('app.verify_key'), patch('app.describe_media',return_value={'format':'MP4'}):
                 studio.run(Path('slide.png'),Path('audio.mp3'),output,Path('model.bin'),'test-key')
             state=studio.snapshot()
             self.assertFalse(state['running'])

@@ -9,14 +9,16 @@ RUN git clone --depth 1 --branch ${WHISPER_VERSION} https://github.com/ggml-org/
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
-COPY requirements.txt ./
-RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-cloud.txt ./
+RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt -r requirements-cloud.txt
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PORT=8000
 RUN useradd --uid 10001 --create-home tutor
 COPY --chown=tutor:tutor . .
 ARG PW_BAKE_MODEL=0
 RUN mkdir -p .models output \
- && if [ "$PW_BAKE_MODEL" = "1" ]; then curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -o .models/ggml-small.bin; fi \
+ && if [ "$PW_BAKE_MODEL" = "1" ]; then \
+      curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -o .models/ggml-small.bin \
+      && python3 -c "from faster_whisper.utils import download_model; download_model('small', output_dir='.models/faster-whisper-small')"; fi \
  && chown -R tutor:tutor /app
 USER tutor
 EXPOSE 8000

@@ -71,3 +71,29 @@ bash scripts/update-google-key.sh
 ```
 
 Paste the complete current NVIDIA key at the hidden prompt. The script removes accidental quotes or a copied `NVIDIA_API_KEY=` prefix, performs a minimal inference check, and only then updates Secret Manager and the Cloud Run revision. It never prints the key. No image rebuild is needed.
+
+### Update the app without changing its share link
+
+From the existing Cloud Shell checkout:
+
+```sh
+cd ~/PW-TUTOR
+git pull --ff-only
+bash scripts/redeploy-google-cloud.sh
+```
+
+This updates the existing `pw-tutor` service, preserves its URL and resource limits,
+and reuses its Secret Manager reference. It verifies that credential against the
+configured NVIDIA model before building, then pins the verified secret version.
+If verification returns 401, use `bash scripts/update-google-key.sh` with the
+working local NVIDIA key and rerun the update. No key is printed or committed.
+
+The app checks NVIDIA access before OCR/transcription, caches successful checks
+for five minutes, and exposes the running revision in the authenticated state
+response for diagnosis. Refresh the page after a rollout and start a new job;
+a previous job's failure is not a test of the new revision.
+
+Cloud deployments use Faster Whisper's multilingual `small` model with CPU int8
+inference and word timestamps. The model is baked into the container, so generation
+does not download weights. Local runs retain whisper.cpp by default. CPU speed
+still depends on the host, narration length, and any recovery passes needed.

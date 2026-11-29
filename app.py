@@ -7,6 +7,7 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 from threading import Lock, Thread, Timer
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote
@@ -15,6 +16,7 @@ import webbrowser
 from annotate import ROOT
 from nvidia_credentials import read_key
 from media_details import describe_media
+from nvidia_auth import normalize_key, verify_key
 
 
 class Studio:
@@ -35,7 +37,7 @@ class Studio:
 
     def snapshot(self):
         with self.lock:
-            return dict(self.state, logs=self.logs[-40:])
+            return dict(self.state, logs=self.logs[-40:], revision=os.environ.get('K_REVISION','local'))
 
     def clear(self):
         with self.lock:
@@ -54,6 +56,7 @@ class Studio:
             key = os.environ.get('NVIDIA_API_KEY', '').strip() or read_key()
             if not key:
                 raise ValueError('The configured NVIDIA API key is unavailable. Configure NVIDIA_API_KEY and restart the studio.')
+            key = normalize_key(key)
             model = next((ROOT / '.models' / name for name in ('ggml-small.bin', 'ggml-base.bin', 'ggml-base.en.bin') if (ROOT / '.models' / name).is_file()), None)
             if model is None:
                 raise ValueError('Whisper model is missing. Follow the setup steps in README.md.')
@@ -71,6 +74,12 @@ class Studio:
         env.pop('NVIDIA_API_KEY', None)
         stages = {'[1/4]': (10, 'Reading your slide', 'Finding the question and given values.'), '[2/4]': (25, 'Listening to the narration', 'Preparing the timestamped transcript.'), '[3/4]': (50, 'Building the lesson', 'Preparing the diagram, solution and voice timing.'), '[4/4]': (65, 'Rendering your video', 'Combining the slide, writing, pointer and narration.')}
         try:
+            with self.lock:
+                self.state.update(progress=3,stage='Checking NVIDIA connection',detail='Verifying the server credential before processing your files.')
+            began=time.monotonic()
+            verify_key(key)
+            with self.lock:
+                self.logs.append(f'NVIDIA connection verified in {time.monotonic()-began:.1f}s')
             with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', env=env, cwd=ROOT) as proc:
                 proc.stdin.write(key + '\n')
                 proc.stdin.close()
