@@ -1,0 +1,17 @@
+services:
+  worker:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:?Set NVIDIA_API_KEY}
+      PW_WORKER_SECRET: ${PW_WORKER_SECRET:?Set PW_WORKER_SECRET}
+      PW_ALLOWED_ORIGINS: ${PW_ALLOWED_ORIGINS:?Set PW_ALLOWED_ORIGINS}
+      PORT: 8000
+    volumes:
+      - models:/app/.models
+      - lessons:/app/output
+    restart: unless-stopped
+volumes:
+  models:
+  lessons:
