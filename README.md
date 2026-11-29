@@ -2,7 +2,7 @@
   <img src="ui/assets/pw-tutor-logo.png" alt="PW TUTOR" width="300" />
   <h1>Turn a question and a voice into a lesson.</h1>
   <p>Speech-synchronized writing, readable diagrams and a laser pointer on the original slide.</p>
-  <p><a href="#try-the-example">Example video</a> · <a href="docs/METHODOLOGY.md">Methodology</a> · <a href="docs/DEPLOYMENT.md">Deploy</a> · <a href="docs/API.md">API</a></p>
+  <p><a href="https://pw-tutor-247086134781.asia-south1.run.app">Open PW Tutor</a> · <a href="https://drive.google.com/drive/folders/1F5AptjOwLku9zhe2kI8vqFOT59wlwwkC?usp=sharing">Demo videos</a> · <a href="docs/METHODOLOGY.md">Methodology</a> · <a href="docs/DEPLOYMENT.md">Deploy</a> · <a href="docs/API.md">API</a></p>
 </div>
 
 ![PW Tutor studio — narration and slide inputs, with a larger lesson result panel](docs/assets/studio-empty.png)
@@ -12,6 +12,8 @@
 PW Tutor accepts a question slide and a teacher's narration. It creates a **1280 × 720, 30 fps MP4** with progressive mathematical working, reading highlights, a prepared diagram and narration-driven laser references. The original background and audio are retained.
 
 The studio has three panels: **Narration**, **Question slide** and **Lesson**. Drop files or choose them, preview the inputs, generate, watch progress, then play or download the output in place. Actual file sizes, durations and dimensions appear beside the media. **Clear lesson** prepares the workspace for the next question and keeps saved MP4s. NVIDIA is the default planner; there is no API-key entry or review-check gate in the interface.
+
+The interface uses matte black panels, blue accents, a fading hexagon texture and condensed headings. Narration and slide inputs sit beside a larger lesson preview. Fonts are served locally, and the background uses lightweight CSS and SVG without an animation loop. The layout fits the viewport, with media controls, file metadata and progress kept inside their panels.
 
 ## Assignment deliverables
 
@@ -26,7 +28,7 @@ Built for the PW Internship 2026–27 **Automated Annotation System** screening 
 | Tool pictures | Actual studio screenshots below and in [docs/assets](docs/assets) |
 | Setup and deployment | Local steps below; [Vercel + worker guide](docs/DEPLOYMENT.md) |
 
-The repository is the source deliverable. A public tool URL is available after you deploy your Vercel frontend **and** rendering worker; this README does not claim an undeployed live service.
+The deployed tool is available at [PW Tutor](https://pw-tutor-247086134781.asia-south1.run.app). The [demo folder](https://drive.google.com/drive/folders/1F5AptjOwLku9zhe2kI8vqFOT59wlwwkC?usp=sharing) contains coordinate geometry and thermodynamics examples. The interface and renderer run together on the existing Google Cloud Run service; updating that service preserves the shared URL.
 
 ## Try the example
 
@@ -109,9 +111,23 @@ Use the actual saved report filename. Matching original media, Whisper model and
 
 ## Deploy everything on Google Cloud
 
-For one public URL hosting both the interface and video renderer, use the [Google Cloud Run guide](docs/GOOGLE-CLOUD.md). It includes a Cloud Shell deployment script with Secret Manager credentials, dedicated service accounts and a model-baked image. Active billing/trial credit is required; a pending Google prepayment notice must be resolved first.
+The current deployment hosts the interface and renderer at one stable URL. For setup, use the [Google Cloud Run guide](docs/GOOGLE-CLOUD.md). It includes a Cloud Shell deployment script with Secret Manager credentials, dedicated service accounts and a model-baked image. Active billing/trial credit is required; a pending Google prepayment notice must be resolved first.
 
-## Deploy the web build to Vercel
+### Update the current deployment without changing its link
+
+Run in Google Cloud Shell, with the existing project selected:
+
+```sh
+cd ~/PW-TUTOR
+git pull --ff-only
+bash scripts/redeploy-google-cloud.sh
+```
+
+The update script targets **the existing `pw-tutor` service in `asia-south1`**. It checks the configured NVIDIA credential before building, reuses the existing secret reference, and updates the service image. It does not create a replacement service or change the public URL. The previous revision continues serving until the replacement is ready. Let any active generation finish before updating: job/session state is in memory and is not migrated between revisions.
+
+Cloud transcription uses the same multilingual small model through Faster Whisper with CPU int8 execution. Locally measured transcription times were about 11 seconds for 43 seconds of audio and 13 seconds for the 71-second sample; these are development measurements, not Cloud Run guarantees. Inference latency, audio length and video rendering still affect total generation time.
+
+## Deploy the web build to Vercel (alternative)
 
 The interface builds with `npm run build` into `dist/`. `vercel.json` configures the output and session API. **Video generation also requires the supplied persistent Docker worker.** Vercel's function duration, body-size and bundle limits make it unsuitable for treating this local FFmpeg/Whisper process as an ordinary upload function. Uploads instead go directly to the worker. See [Vercel's limits](https://vercel.com/docs/functions/limitations).
 
@@ -126,7 +142,7 @@ The interface builds with `npm run build` into `dist/`. `vercel.json` configures
 
 | Location | Responsibility |
 | --- | --- |
-| `ui/` | Shared three-panel UI, bundled font and PNG logo |
+| `ui/` | Shared three-panel UI, self-hosted fonts, SVG wordmark and stylesheet |
 | `web/connection.js`, `api/session.js` | Hosted session connection and private Vercel broker |
 | `web_worker.py`, `app.py` | Isolated hosted sessions and original local studio API |
 | `annotate.py`, `semantic.py` | Transcription, timeline compilation, board rendering and export |
@@ -153,8 +169,8 @@ The check command runs Python regressions, UI reset/metadata behavior, Vercel se
 - One hosted render runs at a time. Up to 20 isolated sessions live for 24 hours. Current job/session state is in memory; a worker restart loses the browser association, while mounted MP4s remain on disk.
 - Each upload is limited to 300 MiB. Media URLs are random bearer links that expire with the session. Disk retention is the operator's responsibility.
 - Supported inputs are PNG/JPG/WebP and common audio formats; PPTX/PDF slide conversion is outside the current UI.
-- The Vercel frontend and Docker worker are deployment artifacts. Actual cloud deployment and cloud performance verification require your worker host and Vercel project configuration.
+- The live service depends on valid NVIDIA credentials and available Google Cloud resources. Local checks cannot guarantee remote inference availability or generation quality for every question.
 
 ## Tools and credits
 
-Python, Pillow, Node.js, Tesseract.js, whisper.cpp, NVIDIA Nemotron, SVG/resvg and FFmpeg form the pipeline. The frontend uses plain HTML/CSS/JavaScript with self-hosted Inter ([font license](ui/assets/Inter-LICENSE.txt)). See the [methodology tools table](docs/METHODOLOGY.md#tools). Sample slides retain their original PW branding; this is an internship submission prototype, not an official PW product release.
+Python, Pillow, Node.js, Tesseract.js, whisper.cpp, NVIDIA Nemotron, SVG/resvg and FFmpeg form the pipeline. The frontend uses plain HTML/CSS/JavaScript with self-hosted Inter ([license](ui/assets/Inter-LICENSE.txt)) and Barlow Condensed ([license](ui/assets/BarlowCondensed-LICENSE.txt)). See the [methodology tools table](docs/METHODOLOGY.md#tools). Sample slides retain their original PW branding; this is an internship submission prototype, not an official PW product release.
