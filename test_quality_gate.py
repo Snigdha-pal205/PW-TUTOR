@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from contextlib import nullcontext
 
 from PIL import Image
@@ -194,18 +194,22 @@ class RenderAndPublicationTests(unittest.TestCase):
             result=audit_lesson(unavailable,Path('unused.png'),[],[],{"actions":[]},None,Path('/tmp'))
         self.assertEqual(result["verdict"],"needs_review")
 
-    def test_gui_enables_generated_video_without_review_button(self):
-        from app import TutorApp
-        from queue import Queue
-        app=TutorApp.__new__(TutorApp);app.events=Queue();app.events.put(("done",{
-            "output":Path('/tmp/lesson.mp4'),"code":0}))
-        app.input_buttons=[];app.refresh=lambda:None;app.progress={};app.review_needed=False
-        states={};status=[]
-        app.play=SimpleNamespace(configure=lambda **kwargs:states.update(play=kwargs))
-        app.status=SimpleNamespace(set=status.append);app.window=SimpleNamespace(after=lambda *args:None)
-        app.poll()
-        self.assertEqual(states['play']['state'],'normal')
-        self.assertIn('Saved lesson.mp4',status[-1])
+    def test_studio_publishes_generated_video_without_review_gate(self):
+        from app import Studio
+        with tempfile.TemporaryDirectory() as folder:
+            output=Path(folder)/'lesson.mp4';output.write_bytes(b'completed output')
+            process=MagicMock()
+            process.__enter__.return_value=process
+            process.stdout=iter(['[4/4] Rendering and muxing the original narration'])
+            process.wait.return_value=0
+            studio=Studio()
+            with patch('app.subprocess.Popen',return_value=process), patch('app.describe_media',return_value={'format':'MP4'}):
+                studio.run(Path('slide.png'),Path('audio.mp3'),output,Path('model.bin'),'test-key')
+            state=studio.snapshot()
+            self.assertFalse(state['running'])
+            self.assertEqual(state['progress'],100)
+            self.assertEqual(state['output']['name'],'lesson.mp4')
+            self.assertIsNone(state['error'])
 
 
 if __name__=="__main__":
