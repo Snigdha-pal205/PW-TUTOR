@@ -15,6 +15,9 @@ printf 'Project: %s | Region: %s\n' "$PW_PROJECT" "$PW_REGION"
 echo 'This deploys one always-ready 2-CPU / 4-GiB instance. It consumes trial credits while idle.'
 read -r -s -p 'Paste NVIDIA_API_KEY (hidden): ' PW_NVIDIA; echo
 [[ -n "$PW_NVIDIA" ]] || { echo 'NVIDIA key is required.'; exit 1; }
+PW_CHECKER="$(dirname "${BASH_SOURCE[0]}")/check-nvidia-key.py"
+PW_NVIDIA="$(printf '%s' "$PW_NVIDIA" | python3 "$PW_CHECKER" --normalize-only)"
+printf '%s' "$PW_NVIDIA" | python3 "$PW_CHECKER"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com --project "$PW_PROJECT"
 PW_RUNTIME="pw-tutor-run@${PW_PROJECT}.iam.gserviceaccount.com"
 PW_BUILDER="pw-tutor-build@${PW_PROJECT}.iam.gserviceaccount.com"

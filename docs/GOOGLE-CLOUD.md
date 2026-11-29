@@ -59,3 +59,15 @@ If a different region was selected, use it in these commands. Secret Manager sec
 The single-origin HTTP paths, authentication, input previews, session isolation and browser connection are covered by local tests. The Google deployment script is shell-syntax checked; a successful Cloud Build/Cloud Run deploy still depends on active billing, project permissions, regional quota and the actual build environment. No Google Cloud deployment is claimed until the deploy command succeeds and the sample video is generated on the returned URL.
 
 Official references: [source/container deployment](https://docs.cloud.google.com/run/docs/deploying), [gcloud run deploy flags](https://docs.cloud.google.com/sdk/gcloud/reference/run/deploy), [CPU allocation / instance billing](https://docs.cloud.google.com/run/docs/configuring/billing-settings), [Cloud Run quotas and limits](https://docs.cloud.google.com/run/quotas).
+
+## Repair an NVIDIA HTTP 401 without rebuilding
+
+A 401 during diagram planning means NVIDIA rejected the deployed credential. In Cloud Shell:
+
+```sh
+cd ~/PW-TUTOR
+git pull --ff-only
+bash scripts/update-google-key.sh
+```
+
+Paste the complete current NVIDIA key at the hidden prompt. The script removes accidental quotes or a copied `NVIDIA_API_KEY=` prefix, performs a minimal inference check, and only then updates Secret Manager and the Cloud Run revision. It never prints the key. No image rebuild is needed.
