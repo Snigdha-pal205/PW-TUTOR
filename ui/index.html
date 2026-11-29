@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07101a"><title>PW TUTOR · Lesson studio</title>
 <style>
+@font-face { font-family: Inter; src: url("/assets/InterVariable.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
 :root {
   color-scheme: dark;
   --bg: #07101a;
@@ -25,7 +26,7 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body {
   background: var(--bg); color: var(--text);
   font: 13px/1.5 Inter, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
-  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; font-optical-sizing: auto;
 }
 button, input { font: inherit; }
 button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -50,8 +51,8 @@ header { display: flex; justify-content: space-between; align-items: center; bor
 .logo { display: block; width: 204px; height: 42px; object-fit: cover; object-position: center; mix-blend-mode: lighten; }
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .page-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.page-intro h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.65px; }
-.page-intro p { margin: 0; font-size: 12px; color: var(--muted); }
+.page-intro h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.2; font-weight: 720; letter-spacing: -.8px; }
+.page-intro p { margin: 0; font-size: 14px; color: var(--muted); }
 .workflow-label { display: flex; align-items: center; gap: 13px; color: var(--subtle); font-size: 10px; letter-spacing: .3px; }
 .workflow-label i { width: 24px; height: 1px; background: var(--border); }
 .workflow-label .current { color: var(--accent-soft); }
@@ -254,6 +255,10 @@ pre { max-height: 50dvh; padding: 14px; overflow: auto; border: 1px solid var(--
 .file-summary{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}.file-summary .filename{font-size:11px}.file-summary .meta{font-size:10px}.video-info{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-shrink:0;margin:11px 22px 0}.video-info .filename{max-width:48%;font-size:10px;color:var(--muted)}.video-info .meta{min-width:0;font-size:10px;color:var(--accent-soft);font-variant-numeric:tabular-nums}.clear-button{color:var(--muted)}.clear-button:disabled{background:transparent;box-shadow:none;border-color:transparent;color:#5c7190}
 @media(max-width:700px){.clear-button span{display:none}.header-actions .clear-button{width:32px;padding:8px}.video-info{margin:8px 14px 0;gap:8px}.video-info .filename{display:none}.video-info .meta{font-size:9px}.file-summary .filename{font-size:9px}.file-summary .meta{font-size:8px}}
 @media(max-width:420px){.logo{width:132px}.header-actions .sample-button span{display:none}.header-actions .sample-button{width:32px;padding:8px}}
+.access-dialog { max-width: 390px; width: calc(100% - 32px); padding: 28px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--well); color: var(--text); }
+.access-dialog label { display: grid; gap: 8px; margin: 18px 0; }
+.access-dialog input { padding: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; width: 100%; }
+.access-dialog button { width: 100%; }
 </style></head><body>
 <div class="atmosphere" aria-hidden="true">
   <svg class="surface-texture" viewBox="0 0 900 680" aria-hidden="true"><defs><pattern id="tonal-hex" width="180" height="208" patternUnits="userSpaceOnUse"><g fill="#17314a" stroke="#07121d" stroke-width="6"><polygon points="-60,-52 0,-52 30,0 0,52 -60,52 -90,0"/><polygon points="-60,52 0,52 30,104 0,156 -60,156 -90,104"/><polygon points="-60,156 0,156 30,208 0,260 -60,260 -90,208"/><polygon points="-60,260 0,260 30,312 0,364 -60,364 -90,312"/><polygon points="-60,364 0,364 30,416 0,468 -60,468 -90,416"/><polygon points="30,-104 90,-104 120,-52 90,0 30,0 0,-52"/><polygon points="30,0 90,0 120,52 90,104 30,104 0,52"/><polygon points="30,104 90,104 120,156 90,208 30,208 0,156"/><polygon points="30,208 90,208 120,260 90,312 30,312 0,260"/><polygon points="30,312 90,312 120,364 90,416 30,416 0,364"/><polygon points="120,-52 180,-52 210,0 180,52 120,52 90,0"/><polygon points="120,52 180,52 210,104 180,156 120,156 90,104"/><polygon points="120,156 180,156 210,208 180,260 120,260 90,208"/><polygon points="120,260 180,260 210,312 180,364 120,364 90,312"/><polygon points="120,364 180,364 210,416 180,468 120,468 90,416"/><polygon points="210,-104 270,-104 300,-52 270,0 210,0 180,-52"/><polygon points="210,0 270,0 300,52 270,104 210,104 180,52"/><polygon points="210,104 270,104 300,156 270,208 210,208 180,156"/><polygon points="210,208 270,208 300,260 270,312 210,312 180,260"/><polygon points="210,312 270,312 300,364 270,416 210,416 180,364"/><polygon points="300,-52 360,-52 390,0 360,52 300,52 270,0"/><polygon points="300,52 360,52 390,104 360,156 300,156 270,104"/><polygon points="300,156 360,156 390,208 360,260 300,260 270,208"/><polygon points="300,260 360,260 390,312 360,364 300,364 270,312"/><polygon points="300,364 360,364 390,416 360,468 300,468 270,416"/></g></pattern><radialGradient id="hex-fade" cx="100%" cy="0%" r="105%"><stop offset="0%" stop-color="white"/><stop offset="30%" stop-color="white" stop-opacity=".75"/><stop offset="73%" stop-color="white" stop-opacity="0"/></radialGradient><mask id="hex-mask"><rect width="900" height="680" fill="url(#hex-fade)"/></mask></defs><rect width="900" height="680" fill="url(#tonal-hex)" mask="url(#hex-mask)"/></svg>

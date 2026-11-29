@@ -122,9 +122,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(self.studio.snapshot())
         if route == '/':
             return self.send_file(ROOT / 'ui' / 'index.html', 'text/html; charset=utf-8')
-        if route == '/assets/pw-tutor-logo.png':
-            logo=ROOT / 'ui' / 'assets' / 'pw-tutor-logo.png'
-            if logo.is_file():return self.send_file(logo,'image/png')
+        if route.startswith('/assets/'):
+            import mimetypes
+            asset=(ROOT / 'ui' / route.lstrip('/')).resolve()
+            assets=(ROOT / 'ui' / 'assets').resolve()
+            if asset.is_relative_to(assets) and asset.is_file():
+                return self.send_file(asset,mimetypes.guess_type(asset.name)[0] or 'application/octet-stream')
         if route.startswith('/media/'):
             token = route.split('/')[-1]
             path = self.studio.files.get(token)
