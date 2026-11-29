@@ -11,6 +11,8 @@
     "build": "node scripts/build-web.mjs",
     "test:ui": "node test_studio_ui.cjs",
     "test:web": "node --test web/*.test.cjs",
-    "start:worker": "python3 web_worker.py"
+    "start:worker": "python3 web_worker.py",
+    "dev:web": "node scripts/serve-web.cjs",
+    "check": "sh scripts/check.sh"
   }
 }
