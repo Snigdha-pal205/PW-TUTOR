@@ -5,7 +5,7 @@
   <p><a href="https://pw-tutor-247086134781.asia-south1.run.app">Open PW Tutor</a> · <a href="https://drive.google.com/drive/folders/1F5AptjOwLku9zhe2kI8vqFOT59wlwwkC?usp=sharing">Demo videos</a> · <a href="docs/METHODOLOGY.md">Methodology</a> · <a href="docs/DEPLOYMENT.md">Deploy</a> · <a href="docs/API.md">API</a></p>
 </div>
 
-![PW Tutor studio — narration and slide inputs, with a larger lesson result panel](docs/assets/studio-empty.png)
+![PW Tutor studio — narration and slide inputs, with a larger lesson result panel](docs/assets/studio-current.png)
 
 ## What this project does
 
