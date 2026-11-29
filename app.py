@@ -98,6 +98,13 @@ class Studio:
 
 
 class Handler(BaseHTTPRequestHandler):
+    @property
+    def studio(self):
+        return self.server.studio
+
+    def valid_request(self):
+        return self.headers.get('Origin') == 'http://' + self.headers.get('Host', '') and self.headers.get('X-PW-Studio') == '1'
+
     def log_message(self, *args):
         pass
 
@@ -112,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlparse(self.path).path
         if route == '/api/state':
-            return self.respond(self.server.studio.snapshot())
+            return self.respond(self.studio.snapshot())
         if route == '/':
             return self.send_file(ROOT / 'ui' / 'index.html', 'text/html; charset=utf-8')
         if route == '/assets/pw-tutor-logo.png':
@@ -120,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             if logo.is_file():return self.send_file(logo,'image/png')
         if route.startswith('/media/'):
             token = route.split('/')[-1]
-            path = self.server.studio.files.get(token)
+            path = self.studio.files.get(token)
             if path and path.is_file():
                 import mimetypes
                 return self.send_file(path, mimetypes.guess_type(path.name)[0] or 'application/octet-stream')
@@ -165,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         # Mutating endpoints are available only to this studio's own page.
-        if self.headers.get('Origin') != 'http://' + self.headers.get('Host', '') or self.headers.get('X-PW-Studio') != '1':
+        if not self.valid_request():
             return self.respond({'error': 'Invalid studio request.'}, 403)
         route = urlparse(self.path)
         try:
@@ -193,17 +200,17 @@ class Handler(BaseHTTPRequestHandler):
                             raise ValueError('Upload was interrupted.')
                         stream.write(chunk)
                         remaining -= len(chunk)
-                return self.respond(self.server.studio.register(path))
+                return self.respond(self.studio.register(path))
             if length > 32 * 1024:
                 raise ValueError('Request is too large.')
             data = json.loads(self.rfile.read(length) or b'{}')
             if route.path == '/api/sample':
-                return self.respond(dict(slide=self.server.studio.register(ROOT / 'inputs' / 'question.png'), audio=self.server.studio.register(ROOT / 'inputs' / 'narration.mp3')))
+                return self.respond(dict(slide=self.studio.register(ROOT / 'inputs' / 'question.png'), audio=self.studio.register(ROOT / 'inputs' / 'narration.mp3')))
             if route.path == '/api/reset':
-                self.server.studio.clear()
+                self.studio.clear()
                 return self.respond({'ok':True})
             if route.path == '/api/generate':
-                self.server.studio.generate(data)
+                self.studio.generate(data)
                 return self.respond({'ok': True})
             self.send_error(404)
         except (ValueError, OSError) as error:
