@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 import pipeline_cache
 
-VERSION = 7
+VERSION = 8
 ROOT=Path(__file__).resolve().parent
 TAGS={'svg','g','defs','path','rect','circle','ellipse','line','polyline','polygon','text','tspan','marker','linearGradient','radialGradient','stop','clipPath','title','desc'}
 
@@ -54,8 +54,24 @@ def sanitize_svg(markup):
     root.set('viewBox','0 0 1000 500');root.set('width','1000');root.set('height','500')
     root.set('xmlns','http://www.w3.org/2000/svg')
     root.attrib.setdefault('font-family','Arial');root.attrib.setdefault('font-size','32')
+    normalize_open_strokes(root)
     normalize_markers(root)
     return root
+
+
+def normalize_open_strokes(root):
+    """Open teaching strokes have no implicit polygon fill; explicit paint wins."""
+    def visit(node, inherited):
+        paint=dict(inherited)
+        paint.update({k:node.get(k) for k in ('fill','stroke') if node.get(k) is not None})
+        style=dict(part.split(':',1) for part in node.get('style','').split(';') if ':' in part)
+        paint.update({k.strip():v.strip() for k,v in style.items() if k.strip() in ('fill','stroke')})
+        commands=re.findall(r'[A-Za-z]',node.get('d',''))
+        open_path=node.tag=='path' and commands and commands[-1].upper()!='Z'
+        if (open_path or node.tag=='polyline') and 'fill' not in paint and paint.get('stroke','none')!='none':
+            node.set('fill','none')
+        for child in node:visit(child,paint)
+    visit(root,{})
 
 
 def normalize_markers(root):
@@ -114,7 +130,7 @@ def compile_svg(spec):
         if name in names:raise ValueError('SVG teaching-object IDs must be unique.')
         names.add(name);targets.append({'id':name,'svg':_isolate(root,name)})
     markup=ET.tostring(root,encoding='unicode')
-    key=pipeline_cache.key_for('svg-render-v7',markup,objects)
+    key=pipeline_cache.key_for('svg-render-v8',markup,objects)
     cached=pipeline_cache.read('svg-render',key)
     png=pipeline_cache.ROOT/'svg-render'/f'{key}.png'
     if isinstance(cached,dict) and png.is_file():return cached,png

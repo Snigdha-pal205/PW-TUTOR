@@ -30,6 +30,15 @@ class SvgDiagramTests(unittest.TestCase):
         self.assertEqual(resolve_scene(list(geometry.values()))[1],[])
         board.frame(0).save('output/svg-contour-on-slide-check.png')
 
+    def test_open_strokes_do_not_create_black_filled_polygons(self):
+        from svg_diagram import sanitize_svg
+        root=sanitize_svg('<svg><g stroke="blue"><path d="M100 100 H800 V400"/><polyline points="100,100 800,100 800,400"/></g><path d="M20 20 L80 20 L50 80 Z" fill="red"/></svg>')
+        self.assertEqual(root.find('g/path').get('fill'),'none')
+        self.assertEqual(root.find('g/polyline').get('fill'),'none')
+        self.assertEqual(root.find('path').get('fill'),'red')
+        root=sanitize_svg('<svg fill="orange"><path stroke="blue" d="M0 0 L80 80 L80 0"/></svg>')
+        self.assertIsNone(root.find('path').get('fill'))
+
     def test_target_is_measured_from_transformed_visible_geometry(self):
         data,_=compile_svg(self.spec('<g transform="translate(100 50)"><path id="shape" d="M20 20 L220 20 L120 180 Z" fill="#20395a"/></g>'))
         target=data['targets'][0]
