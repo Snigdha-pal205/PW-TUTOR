@@ -1,82 +1,156 @@
-# AI Tutor · Automated Annotation System
+<div align="center">
+  <img src="ui/assets/pw-tutor-logo.png" alt="PW TUTOR" width="300" />
+  <h1>Turn a question and a voice into a lesson.</h1>
+  <p>Speech-synchronized writing, readable diagrams and a laser pointer on the original slide.</p>
+  <p><a href="#try-the-example">Example video</a> · <a href="docs/METHODOLOGY.md">Methodology</a> · <a href="docs/DEPLOYMENT.md">Deploy</a> · <a href="docs/API.md">API</a></p>
+</div>
 
-AI Tutor takes a question image and teacher narration and generates a 720p MP4 with timed writing, diagrams, laser highlights and the original audio.
+![PW Tutor studio — narration and slide inputs, with a larger lesson result panel](docs/assets/studio-empty.png)
 
-## Open the tool
+## What this project does
 
-On this Mac, open [Launch AI Tutor.command](Launch%20AI%20Tutor.command), or run `python3 app.py`. PW Tutor opens a local browser studio with compact input panels and a larger output preview: **Audio**, **Slide**, and **Result**. Upload or drop your files into their panels and preview them in place. **Load coordinate example** supplies the single bundled UI example. Click **Generate lesson**; brief progress appears in Result, followed by an inline video player and download link. New MP4s are saved in `output/`. The preview panels show actual file sizes, audio/video duration and image/video dimensions. **Clear lesson** resets the inputs, progress and preview for the next question; it keeps saved videos and is disabled during generation.
+PW Tutor accepts a question slide and a teacher's narration. It creates a **1280 × 720, 30 fps MP4** with progressive mathematical working, reading highlights, a prepared diagram and narration-driven laser references. The original background and audio are retained.
 
-NVIDIA planning is enabled by default. The studio reuses the configured credential from the environment, local `.env`, or macOS Keychain. There is no API key entry in the interface; the configured default credential is used automatically. The question image, OCR text and timestamped transcript go to NVIDIA; Whisper and video rendering run locally. The studio listens only on `127.0.0.1`. Keep its launcher running while using the browser. Local-only planning remains available through the command line.
+The studio has three panels: **Narration**, **Question slide** and **Lesson**. Drop files or choose them, preview the inputs, generate, watch progress, then play or download the output in place. Actual file sizes, durations and dimensions appear beside the media. **Clear lesson** prepares the workspace for the next question and keeps saved MP4s. NVIDIA is the default planner; there is no API-key entry or review-check gate in the interface.
 
-NVIDIA mode defaults directly to [Nemotron 3.5 Super VL](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b), using the NVIDIA chat-completions endpoint. All Nemotron planning requests and retries explicitly disable thinking, stream the response, use a 16,384-token output budget, temperature 0.2, top-p 0.95 and seed 42. A request that produces no answer for 60 seconds, or exceeds 8,192 reasoning characters without an answer despite disabled thinking, is interrupted and retried once with a compact JSON request. Interrupted streams and temporary service errors also receive one retry. Persistent API or account errors can still prevent generation; the tool reports the failure rather than claiming success. There is no automatic model switch by default. Set `NVIDIA_MODEL` to explicitly select a different vision-capable model; the legacy Mistral path accepts `NVIDIA_FALLBACK_MODEL` as an optional recovery model. A local `.env` file can supply `NVIDIA_API_KEY`; the app also supports the process environment, macOS Keychain, and the configured default credential.
+## Assignment deliverables
 
-If NVIDIA cuts off its annotation plan, the app retries once with a compact request using the existing slide and transcript.
+Built for the PW Internship 2026–27 **Automated Annotation System** screening task: static image + teacher audio → naturally synchronized annotations. The assignment requests an output video and access to the tool/process.
 
-The local studio runs generation in a background worker. Video encoding uses two local threads. Whisper uses its available acceleration backend and falls back to CPU decoding if acceleration fails. A short passage can be transcribed again if Whisper repeats phrases, loses speech, or compresses word timings. The local vision option uses two CPU threads. One generation can run at a time per project. Use `--full-review` on the command line to review the written steps and teaching concepts and, when the second Whisper model is installed, cross-check the transcription.
+| Requested deliverable | Included here |
+| --- | --- |
+| Annotated output video with original narration | [Coordinate lesson MP4](docs/assets/coordinate-lesson.mp4) |
+| Working tool / process | Browser studio, CLI, Vercel web build and persistent rendering worker |
+| Reproducible inputs | [Question slide](inputs/question.png) and [teacher narration](inputs/narration.mp3) |
+| Approach and interview notes | [Methodology and tradeoffs](docs/METHODOLOGY.md) |
+| Tool pictures | Actual studio screenshots below and in [docs/assets](docs/assets) |
+| Setup and deployment | Local steps below; [Vercel + worker guide](docs/DEPLOYMENT.md) |
 
-Existing MP4 files in `output` were produced by earlier versions. Generate a new video to use the current planner.
+The repository is the source deliverable. A public tool URL is available after you deploy your Vercel frontend **and** rendering worker; this README does not claim an undeployed live service.
 
-## How it works
+## Try the example
 
-1. Tesseract locates printed words. Multilingual Whisper supplies the timestamped narration. The image text and processed speech are cached for identical inputs.
-2. The NVIDIA diagram planner supplies a complete SVG document, with arbitrary paths, curves, arcs and named teaching objects. It does not need a question-specific shape template. The diagram-stage API response is constrained to the SVG scene JSON schema. Explicit function graphs use a bounded mathematical expression and domain: Python computes their curve, ticks, scales and zero markers instead of asking the model to guess Bezier controls. Duplicate hand-positioned chart decorations are discarded for a computed chart. A separate pass chooses concise written working.
-3. The NVIDIA compiler prepares the full diagram independently of narration timing. All diagram geometry and attached labels are visible from the first frame and do not consume writing time. Written steps still use exact spoken cues and share the available pen time.
-4. A presentation pass places the diagram and working in separate clear areas. It anchors written steps to the narration, waits for repeated given values before numerical substitution, and highlights the asked quantity and numeric givens during question reading.
-5. A bounded automatic diagram inspection checks the actual rendered lesson and can replace inappropriate geometry while retaining written actions. It runs before laser planning, and does not introduce a review button or block export on an uncertain inspection. The laser stage receives the resulting visible object IDs, labels, meanings and ready times. The cursor holds its last visible target between references, underlines text with a fading trail, and stops for explicit offscreen cues or removal of its target. A red tip remains visible while writing.
-6. A larger diagram and the written solution occupy separate clear areas on the original background, without headings or a divider. Diagram labels stay readable instead of shrinking with the geometry. The planner writes the governing formula, given values, substitution and necessary intermediate calculations as separate speech-timed rows. Important principles and answers receive boxes.
-7. FFmpeg combines the rendered frames with the original audio. Annotation issues are logged and do not block video export. Completed generations save a lesson report. Clean diagram plans, presentation metadata and reference tracks are cached for identical inputs.
+[**Watch / download the generated coordinate lesson**](docs/assets/coordinate-lesson.mp4) — approximately 72 seconds, H.264 video and the original narration. GitHub may show a download link instead of an embedded player.
 
-There is no Review checks button or pre-export scientific review gate. Generation exports the available rendered content even when layout, notation or timing issues are reported. Processing failures such as unreadable inputs, failed planning requests or encoder errors can still prevent a video from being created.
+![Final coordinate lesson frame with clear labels and mathematical working](docs/assets/coordinate-result.png)
 
-The design uses short speech anchors and progressively revealed visuals, informed by research on [speech alignment](https://www.isca-archive.org/interspeech_2023/bain23_interspeech.pdf) and [instructional video design](https://www.sciencedirect.com/science/article/pii/S2211368121000231). Word timing uses the installed Whisper decoder. Long narrations use independent speech windows with automatic language detection. Repeated or corrupted multilingual speech can be recovered through English translation in short windows; translated word timing is approximate. A second transcription pass uses a matching-language model when installed.
+The example finds the distance between `(1, 2)` and `(4, 6)`. The solution shows the formula, given values, substitution, simplification and **5 units**. This sample demonstrates the pipeline; it is not a guarantee of correctness for every generated diagram.
 
-The default diagram renderer supports complete SVG contours, curves, arcs, groups, arrows and attached labels through resvg. It measures named laser targets from their rendered ink and fits oversized geometry and labels together without changing their proportions. A raster-aware label pass moves text boxes away from actual strokes, points and other labels, including transformed SVG groups; it recomputes laser targets after placement and preserves the physical geometry. External SVG resources and executable content are rejected. Model planning can miss spoken details or misinterpret a diagram. A visual check is especially useful for dense slides, advanced notation and noisy recordings. The original coordinate-distance and return-to-rest renderers remain selectable through `--planner classic` for comparison.
+## Methodology
 
-Spatial structures can use `wireframe3d`: explicit named 3D vertices, edges and optional markers are projected into a 2D view with stable laser IDs. The renderer does not interpret an opaque scientific type name as geometry. It accepts equivalent primitive spellings and simple groups, and reports the actual unsupported operation plus valid alternatives when repair is needed. Initial and repaired scene responses are retained under `.models/cache/nvidia-scene-draft` and `nvidia-scene-repair` for diagnosis.
+![PW Tutor methodology: input, OCR/transcription, diagram design, lesson preparation, synchronization and rendering](docs/assets/methodology.svg)
 
-For Cartesian geometry, the NVIDIA diagram planner can provide mathematical vertices and edges through `coordinate_plot`. The renderer computes a common scale, numbered axes, point positions, projections and attached labels from those data. It does not guess each screen coordinate independently. Equations normalize ASCII `sqrt` and LaTeX roots to mathematical radicals with overbars; display-equivalent duplicate rows share one visible row.
+```mermaid
+flowchart LR
+    I[Question image] --> O[OCR positions]
+    A[Teacher audio] --> W[Whisper timestamps]
+    O --> N[NVIDIA lesson planner]
+    W --> N
+    N --> D[Complete SVG diagram]
+    D --> L[Geometry and label layout]
+    L --> T[Speech-aligned written steps and laser]
+    T --> F[FFmpeg video export]
+    A --> F
+    F --> P[Play and download]
+```
 
-Coordinate-plot label layout v3 pins every axis number to its own tick and places point names near their actual points. Coordinates appear once even when the model includes them in a point name. Given points are grounded in the question's printed coordinates; extra construction corners stay unnamed unless referenced in the question. Duplicate AI-generated axis endpoints are removed. Horizontal and vertical labelled edges use computed Δx and Δy. Later presentation and pointer passes cannot overwrite computed plot geometry or label text. Updating the plot layout version invalidates older diagram caches.
+The diagram is prepared before the explanation begins. Stable object IDs let the laser refer to visible parts of the drawing while the solution appears in speech order. Free-form SVG paths handle curves and contours; explicit function expressions are computed rather than drawn from guessed control points. Raster measurements move labels away from lines and other labels. The writer renders roots as mathematical radicals with overbars.
 
-## Set up on another Mac
+The black-polygon issue came from open SVG grid paths inheriting the default black fill. Open stroked paths now receive `fill="none"` when no fill is specified or inherited. Intentional filled shapes retain their paint. Renderer-version changes invalidate affected scene caches.
 
-Use Python 3.10 or newer, Node.js, FFmpeg and whisper.cpp. Install llama.cpp and the vision weights if you plan to use the local vision option. The macOS installer from python.org includes Tkinter. The default handwriting font is macOS Chalkboard. On another platform pass `--font /path/to/font.ttf` to the CLI.
+Read the [complete methodology](docs/METHODOLOGY.md) for timing, diagram choices, caching, repair, limitations and engineering tradeoffs.
+
+## Run locally
+
+Requires **Python 3.10+**, **Node 22+**, **FFmpeg/ffprobe**, **whisper.cpp**, and a valid NVIDIA inference key. Linux needs DejaVu fonts; macOS can use its built-in Chalkboard and Arial Unicode fonts.
 
 ```sh
-brew install ffmpeg whisper-cpp
+git clone https://github.com/Snigdha-pal205/PW-TUTOR.git
+cd PW-TUTOR
 npm ci
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 
+# macOS runtime tools; on Linux use the Docker worker or install equivalents.
+brew install ffmpeg whisper-cpp
+
 mkdir -p .models
 curl -fL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin \
   -o .models/ggml-small.bin
 
-# Optional setup for the second transcription and local vision planner.
-curl -fL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin \
-  -o .models/ggml-small.en.bin
-
-brew install llama.cpp
-curl -fL https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf \
-  -o .models/planner.gguf
-curl -fL https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf \
-  -o .models/planner-vision.gguf
-
+cp .env.example .env
+# Edit NVIDIA_API_KEY in .env. Never commit your real credential.
+python3 scripts/doctor.py
 python3 app.py
 ```
 
-Run the inclined-plane example locally with the command below. Pass `--planner nvidia` to use the hosted planner and enter the key at the hidden prompt. Local planning is available through `--planner semantic`. It uses about 3 GB of vision model weights for model-based planning.
+The local studio opens in your browser and listens only on `127.0.0.1`. Select **Try example** to load the coordinate inputs. Press **Generate lesson**. Keep the launcher running while the video is generated. On macOS, `Launch AI Tutor.command` also opens the tool from this folder.
+
+Local generation reads NVIDIA credentials from the environment, ignored `.env`, or the existing macOS Keychain entry. Hosted generation reads the worker environment. The image, recognized text and timestamped transcript are sent to NVIDIA; transcription and rendering run on the local machine or your worker.
+
+### Command line
 
 ```sh
-python3 annotate.py inputs/general/inclined-plane.png inputs/general/inclined-plane.mp3 \
-  output/inclined-plane-synced.mp4 --model .models/ggml-base.en.bin --planner semantic
+python3 annotate.py inputs/question.png inputs/narration.mp3 output/coordinate.mp4 \
+  --model .models/ggml-small.bin --planner nvidia
 ```
 
-A completed CLI generation saves a `-lesson.json` report beside the MP4, including the generated scene, spoken cues, timeline and review issues. Speech timing currently uses Whisper timestamps. A separate forced aligner has not been integrated.
+The key is read from `NVIDIA_API_KEY` or a hidden CLI prompt; export it for standalone CLI use. `python3 annotate.py --help` lists additional options. Completed jobs save a lesson JSON report beside the MP4. OCR, transcription and plans are cached under `.models/cache/`.
 
-## Run in Colab
+To rebuild a previously saved SVG lesson with the current rendering fixes while retaining its writing/timing:
 
-Download [AI-Tutor-Colab.ipynb](output/AI-Tutor-Colab.ipynb) and upload it in Colab. Select a GPU runtime and run the cells in order. The notebook includes examples and the renderer. It also accepts a question image and narration file of your own. You can download a checkpoint after transcription or planning, then restore it with the same inputs and settings if the session ends.
+```sh
+python3 scripts/rebuild-cached-lesson.py output/coordinate-lesson.json \
+  inputs/question.png inputs/narration.mp3 output/coordinate-rebuilt.mp4
+```
 
-The notebook downloads public Whisper weights into the Colab runtime. It loads a public Qwen planner to understand each question and narration. It uses no paid inference API. Select the 4B planner if the 8B planner exceeds the assigned GPU memory.
+Use the actual saved report filename. Matching original media, Whisper model and OCR/speech caches are required. The command makes no NVIDIA request and writes a new MP4 plus preview/report.
+
+## Deploy the web build to Vercel
+
+The interface builds with `npm run build` into `dist/`. `vercel.json` configures the output and session API. **Video generation also requires the supplied persistent Docker worker.** Vercel's function duration, body-size and bundle limits make it unsuitable for treating this local FFmpeg/Whisper process as an ordinary upload function. Uploads instead go directly to the worker. See [Vercel's limits](https://vercel.com/docs/functions/limitations).
+
+1. Deploy the worker with `Dockerfile` / `compose.yaml`, your NVIDIA key, a random `PW_WORKER_SECRET`, and the exact allowed Vercel origin.
+2. Import this GitHub repository into Vercel, using the root directory, framework **Other**, Node 22, build `npm run build` and output `dist`.
+3. Add `PW_WORKER_URL`, matching `PW_WORKER_SECRET` and `PW_ACCESS_PASSWORD` to Vercel's environment variables.
+4. Deploy. Open the studio with your workspace password and generate the example.
+
+[Vercel + worker deployment guide](docs/DEPLOYMENT.md) includes environment tables, local web rehearsal, volume persistence, session lifetime, HTTPS/CORS setup and troubleshooting. The workspace password protects use of the owner's configured API; visitors are not asked for personal API keys.
+
+## Project structure
+
+| Location | Responsibility |
+| --- | --- |
+| `ui/` | Shared three-panel UI, bundled font and PNG logo |
+| `web/connection.js`, `api/session.js` | Hosted session connection and private Vercel broker |
+| `web_worker.py`, `app.py` | Isolated hosted sessions and original local studio API |
+| `annotate.py`, `semantic.py` | Transcription, timeline compilation, board rendering and export |
+| `nvidia_lesson.py`, `nvidia_planner.py` | Diagram/writing plans, bounded retries and semantic references |
+| `svg_diagram.py`, `svg_label_layout.py`, `svg_render.cjs` | SVG sanitation, collision-aware labels and rendered laser targets |
+| `function_graph.py`, `coordinate_plot.py` | Computed graph and coordinate geometry support |
+| `notation.py`, `teaching_flow.py`, `reference_track.py` | Mathematical writing, teaching order and pointer timing |
+| `scripts/`, `docs/`, `test_*` | Build, runtime checks, deployment documentation and regression coverage |
+
+## Verification
+
+```sh
+npm ci
+python3 -m pip install -r requirements.txt
+npm run check
+```
+
+The check command runs Python regressions, UI reset/metadata behavior, Vercel session tests, the production web build and JavaScript syntax checks. GitHub Actions runs the same checks on Linux with FFmpeg and fonts installed. Tests use mocked inference responses, not a live NVIDIA key. The example video is a real rendered artifact; it is not created by the mock tests.
+
+## Practical limits
+
+- AI planning can still misread a question or produce scientifically wrong geometry. SVG validity and automatic inspection do not prove correctness. Review educational output before using it with students.
+- Whisper timing is timestamp-driven; noisy or multilingual recovery can be approximate. A separate forced aligner is not integrated.
+- One hosted render runs at a time. Up to 20 isolated sessions live for 24 hours. Current job/session state is in memory; a worker restart loses the browser association, while mounted MP4s remain on disk.
+- Each upload is limited to 300 MiB. Media URLs are random bearer links that expire with the session. Disk retention is the operator's responsibility.
+- Supported inputs are PNG/JPG/WebP and common audio formats; PPTX/PDF slide conversion is outside the current UI.
+- The Vercel frontend and Docker worker are deployment artifacts. Actual cloud deployment and cloud performance verification require your worker host and Vercel project configuration.
+
+## Tools and credits
+
+Python, Pillow, Node.js, Tesseract.js, whisper.cpp, NVIDIA Nemotron, SVG/resvg and FFmpeg form the pipeline. The frontend uses plain HTML/CSS/JavaScript with self-hosted Inter ([font license](ui/assets/Inter-LICENSE.txt)). See the [methodology tools table](docs/METHODOLOGY.md#tools). Sample slides retain their original PW branding; this is an internship submission prototype, not an official PW product release.
