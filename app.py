@@ -9,7 +9,7 @@ import subprocess
 import sys
 from threading import Lock, Thread, Timer
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 import webbrowser
 
 from annotate import ROOT
@@ -153,6 +153,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(416)
         self.send_response(206 if ranged else 200)
         self.send_header('Content-Type', content_type)
+        if parse_qs(urlparse(self.path).query).get('download') == ['1']:
+            self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + quote(path.name))
         self.send_header('Accept-Ranges', 'bytes')
         self.send_header('Content-Length', str(end - start + 1))
         self.send_header('Cache-Control', 'no-store')

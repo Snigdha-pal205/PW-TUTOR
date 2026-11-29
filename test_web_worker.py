@@ -46,6 +46,9 @@ class WorkerTests(TestCase):
         response=self.request(sample['audio']['url'],headers={'Range':'bytes=0-15'})
         self.assertEqual(response.status,206);self.assertEqual(len(response.read()),16)
         self.assertIn('bytes 0-15/',response.headers['Content-Range'])
+        attachment=self.request(sample['audio']['url']+'?download=1')
+        self.assertTrue(attachment.headers['Content-Disposition'].startswith('attachment;'))
+        attachment.close()
     def test_capacity_is_bounded(self):
         sessions=Sessions(limit=1);sessions.create()
         with self.assertRaisesRegex(ValueError,'capacity'):sessions.create()
